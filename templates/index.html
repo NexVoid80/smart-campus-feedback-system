@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Service Feedback System | Student Voice & Service Excellence</title>
+    <!-- FontAwesome 6 for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for real-time analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Application CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Main Top Navigation -->
+    <header class="app-header" role="banner">
+        <div class="nav-container">
+            <div class="brand-logo" tabindex="0" role="link" aria-label="Campus Feedback System Home" onclick="switchView('student-view')">
+                <div class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                <div class="logo-text">
+                    <span class="logo-title">CampusPulse</span>
+                    <span class="logo-subtitle">Service Feedback Portal • PS-18</span>
+                </div>
+            </div>
+
+            <nav class="nav-tabs" role="navigation" aria-label="Main Navigation">
+                <button id="tab-student" class="nav-tab active" onclick="switchView('student-view')" aria-selected="true" role="tab">
+                    <i class="fa-solid fa-comments"></i> Student Feedback
+                </button>
+                <button id="tab-track" class="nav-tab" onclick="switchView('track-view')" aria-selected="false" role="tab">
+                    <i class="fa-solid fa-magnifying-glass"></i> Track Feedback
+                </button>
+                <button id="tab-admin" class="nav-tab" onclick="switchView('admin-view')" aria-selected="false" role="tab">
+                    <i class="fa-solid fa-chart-line"></i> Admin Dashboard
+                    <span id="urgent-badge-pill" class="badge-urgent-pill hidden">0</span>
+                </button>
+            </nav>
+
+            <div class="nav-actions">
+                <div class="anonymity-badge" title="Submissions are strictly anonymous with zero personal or IP tracking under FERPA rules">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>100% Anonymous</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <main class="main-content" role="main">
+
+        <!-- ============================================== -->
+        <!-- 1. STUDENT VIEW: SERVICE CATALOG & FEEDBACK    -->
+        <!-- ============================================== -->
+        <section id="student-view" class="view-panel active" aria-labelledby="student-heading">
+            <div class="hero-banner">
+                <div class="hero-content">
+                    <div class="hero-tag"><i class="fa-solid fa-bullhorn"></i> Your Voice Shapes Our Campus</div>
+                    <h1 id="student-heading">Make Campus Services Better</h1>
+                    <p>Share your honest feedback anonymously. University administrators and service managers actively review submissions to drive immediate campus improvements.</p>
+                    <div class="hero-search-wrapper">
+                        <i class="fa-solid fa-search search-icon"></i>
+                        <input type="text" id="service-search-input" placeholder="Search dining, library, IT, facilities, housing, health..." aria-label="Search campus services" oninput="filterServicesCatalog()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="container section-services">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Select a Campus Service to Rate</h2>
+                        <p class="section-desc">Choose a department or service below to share your experience.</p>
+                    </div>
+                    <div class="service-category-pills" id="category-filter-pills">
+                        <button class="cat-pill active" onclick="filterServicesByCategory('all')">All Services</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Food & Dining')">Dining</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Academics')">Library</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Technology')">IT Support</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Campus Operations')">Facilities</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Residential')">Housing</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Wellness')">Health</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Transit')">Transit</button>
+                        <button class="cat-pill" onclick="filterServicesByCategory('Student Success')">Career</button>
+                    </div>
+                </div>
+
+                <!-- Services Grid -->
+                <div id="services-grid" class="services-grid" aria-live="polite">
+                    <!-- Loaded dynamically via JavaScript -->
+                    <div class="loading-state">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        <p>Loading campus services...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 2. TRACK FEEDBACK VIEW: ANONYMOUS STATUS LOOKUP-->
+        <!-- ============================================== -->
+        <section id="track-view" class="view-panel" aria-labelledby="track-heading">
+            <div class="container track-container">
+                <div class="track-card">
+                    <div class="track-header">
+                        <div class="track-icon"><i class="fa-solid fa-ticket"></i></div>
+                        <h1 id="track-heading">Track Feedback & Manager Response</h1>
+                        <p>Enter your 8-digit anonymous tracking code (e.g. <code>FB-4A9B2C1D</code>) provided upon submission to view service status updates and official manager replies.</p>
+                    </div>
+
+                    <form id="track-form" class="track-form" onsubmit="handleTrackFeedback(event)">
+                        <div class="track-input-group">
+                            <input type="text" id="track-code-input" placeholder="e.g. FB-XXXXXXXX" required pattern="[A-Za-z0-9\-]+" aria-label="Feedback Tracking Code">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-search"></i> Check Status
+                            </button>
+                        </div>
+                    </form>
+
+                    <div id="track-result-container" class="track-result-container hidden">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================== -->
+        <!-- 3. ADMIN & SERVICE MANAGER DASHBOARD VIEW      -->
+        <!-- ============================================== -->
+        <section id="admin-view" class="view-panel" aria-labelledby="admin-heading">
+            <div class="container admin-container">
+                <!-- Admin Header & Actions -->
+                <div class="admin-top-bar">
+                    <div>
+                        <h1 id="admin-heading" class="admin-heading">Administrator & Service Manager Analytics</h1>
+                        <p class="admin-subheading">Real-time aggregate feedback metrics, sentiment analysis, and response triage</p>
+                    </div>
+                    <div class="admin-top-actions">
+                        <div class="timeframe-select-wrapper">
+                            <i class="fa-solid fa-calendar"></i>
+                            <select id="admin-timeframe-select" onchange="loadAdminData()" aria-label="Select analytics timeframe">
+                                <option value="7">Last 7 Days</option>
+                                <option value="30" selected>Last 30 Days</option>
+                                <option value="90">Last 90 Days</option>
+                                <option value="365">This Academic Year</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" onclick="exportData('csv')" title="Export filtered records to CSV">
+                            <i class="fa-solid fa-file-csv"></i> Export CSV
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportData('json')" title="Export filtered records to JSON">
+                            <i class="fa-solid fa-file-code"></i> Export JSON
+                        </button>
+                        <button class="btn btn-primary" onclick="loadAdminData()" title="Refresh Dashboard Data">
+                            <i class="fa-solid fa-arrows-rotate"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Metric Cards -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-blue"><i class="fa-solid fa-inbox"></i></div>
+                        <div class="kpi-data">
+                            <span class="kpi-value" id="kpi-total-feedback">0</span>
+                            <span class="kpi-label">Total Submissions</span>
+                        </div>
+                        <div class="kpi-subtext" id="kpi-new-badge">0 New Unreviewed</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-gold"><i class="fa-solid fa-star"></i></div>
+                        <div class="kpi-data">
+                            <span class="kpi-value" id="kpi-average-rating">0.0</span>
+                            <span class="kpi-label">Campus Average (out of 5.0)</span>
+                        </div>
+                        <div class="kpi-stars" id="kpi-stars-render">★★★★★</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-green"><i class="fa-solid fa-face-smile"></i></div>
+                        <div class="kpi-data">
+                            <span class="kpi-value" id="kpi-satisfaction-rate">0%</span>
+                            <span class="kpi-label">Student Satisfaction (4-5★)</span>
+                        </div>
+                        <div class="kpi-subtext">Positive Sentiment</div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-purple"><i class="fa-solid fa-circle-check"></i></div>
+                        <div class="kpi-data">
+                            <span class="kpi-value" id="kpi-resolution-rate">0%</span>
+                            <span class="kpi-label">Resolution Rate</span>
+                        </div>
+                        <div class="kpi-subtext">Issues Addressed</div>
+                    </div>
+
+                    <div class="kpi-card kpi-urgent-card" id="kpi-urgent-box">
+                        <div class="kpi-icon icon-red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="kpi-data">
+                            <span class="kpi-value" id="kpi-urgent-count">0</span>
+                            <span class="kpi-label">Critical Alerts (≤ 2★)</span>
+                        </div>
+                        <button class="btn-urgent-filter" onclick="filterByUrgentOnly()">View Urgent</button>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-card chart-wide">
+                        <div class="chart-header">
+                            <h3 class="chart-title"><i class="fa-solid fa-chart-line"></i> Satisfaction Trend Over Time</h3>
+                            <span class="chart-badge">Daily Average & Volume</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title"><i class="fa-solid fa-chart-pie"></i> Star Rating Distribution</h3>
+                            <span class="chart-badge">1 to 5 Stars</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title"><i class="fa-solid fa-chart-bar"></i> Service Ratings Comparison</h3>
+                            <span class="chart-badge">Performance by Unit</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="serviceBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title"><i class="fa-solid fa-sliders"></i> Campus Aspects Evaluation</h3>
+                            <span class="chart-badge">Cleanliness, Speed, Staff, Access</span>
+                        </div>
+                        <div class="aspect-summary-container" id="aspect-summary-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Feedback & Triage Section -->
+                <div class="feed-section">
+                    <div class="feed-header">
+                        <div>
+                            <h2 class="section-title"><i class="fa-solid fa-list-check"></i> Live Student Feedback Stream</h2>
+                            <p class="section-desc">Review incoming submissions, filter by criteria, and post official responses</p>
+                        </div>
+                    </div>
+
+                    <!-- Multi-Filter Toolbar -->
+                    <div class="filter-toolbar">
+                        <div class="filter-group">
+                            <label for="filter-service">Service</label>
+                            <select id="filter-service" onchange="applyFeedbackFilters()">
+                                <option value="">All Services</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-rating">Rating</label>
+                            <select id="filter-rating" onchange="applyFeedbackFilters()">
+                                <option value="">All Ratings</option>
+                                <option value="5">5 Stars (Excellent)</option>
+                                <option value="4">4 Stars (Good)</option>
+                                <option value="3">3 Stars (Average)</option>
+                                <option value="2">2 Stars (Poor)</option>
+                                <option value="1">1 Star (Critical)</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-status">Status</label>
+                            <select id="filter-status" onchange="applyFeedbackFilters()">
+                                <option value="">All Statuses</option>
+                                <option value="New">New</option>
+                                <option value="Under Review">Under Review</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Resolved">Resolved</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="filter-sentiment">Sentiment</label>
+                            <select id="filter-sentiment" onchange="applyFeedbackFilters()">
+                                <option value="">All Sentiments</option>
+                                <option value="positive">Positive</option>
+                                <option value="neutral">Neutral</option>
+                                <option value="negative">Negative</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group filter-search-group">
+                            <label for="filter-search">Search Text</label>
+                            <div class="search-input-wrapper">
+                                <i class="fa-solid fa-search"></i>
+                                <input type="text" id="filter-search" placeholder="Search keywords, tracking code..." oninput="debounce(applyFeedbackFilters, 300)()">
+                            </div>
+                        </div>
+
+                        <div class="filter-group filter-reset-group">
+                            <button class="btn btn-secondary btn-sm" onclick="resetFeedbackFilters()">
+                                <i class="fa-solid fa-filter-circle-xmark"></i> Reset Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Feedback Feed Table / Cards Container -->
+                    <div id="feedback-stream-container" class="feedback-stream-container">
+                        <!-- Populated dynamically via admin.js -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ============================================== -->
+    <!-- 4. MODALS & OVERLAYS                           -->
+    <!-- ============================================== -->
+
+    <!-- Student Feedback Submission Modal -->
+    <div id="feedback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-service-title">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeFeedbackModal()" aria-label="Close Feedback Dialog">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="modal-header">
+                <div class="modal-service-icon" id="modal-service-icon"><i class="fa-solid fa-utensils"></i></div>
+                <div>
+                    <h2 id="modal-service-title" class="modal-title">Rate Campus Service</h2>
+                    <p id="modal-service-category" class="modal-subtitle">Service Category</p>
+                </div>
+            </div>
+
+            <form id="feedback-submit-form" onsubmit="handleFeedbackSubmission(event)">
+                <input type="hidden" id="modal-service-id" name="service_id">
+
+                <!-- Primary 5-Star Rating Widget (FR-002) -->
+                <div class="form-group rating-form-group">
+                    <label class="form-label" id="rating-label">Overall Experience Rating <span class="required">*</span></label>
+                    <div class="star-rating-widget" role="radiogroup" aria-labelledby="rating-label">
+                        <div class="stars-container" id="star-rating-stars">
+                            <button type="button" class="star-btn" data-value="1" aria-label="1 star - Poor" onclick="setStarRating(1)"><i class="fa-solid fa-star"></i></button>
+                            <button type="button" class="star-btn" data-value="2" aria-label="2 stars - Fair" onclick="setStarRating(2)"><i class="fa-solid fa-star"></i></button>
+                            <button type="button" class="star-btn" data-value="3" aria-label="3 stars - Good" onclick="setStarRating(3)"><i class="fa-solid fa-star"></i></button>
+                            <button type="button" class="star-btn" data-value="4" aria-label="4 stars - Very Good" onclick="setStarRating(4)"><i class="fa-solid fa-star"></i></button>
+                            <button type="button" class="star-btn active" data-value="5" aria-label="5 stars - Excellent" onclick="setStarRating(5)"><i class="fa-solid fa-star"></i></button>
+                        </div>
+                        <div class="star-rating-text" id="star-rating-label">5 - Excellent</div>
+                    </div>
+                </div>
+
+                <!-- Aspect Breakdown -->
+                <div class="form-group">
+                    <label class="form-label">Detailed Criteria Ratings (Optional)</label>
+                    <div class="aspect-rating-grid">
+                        <div class="aspect-rating-item">
+                            <span class="aspect-name"><i class="fa-solid fa-sparkles"></i> Cleanliness</span>
+                            <div class="mini-stars" data-aspect="cleanliness">
+                                <span class="mini-star active" onclick="setAspectRating('cleanliness', 1)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('cleanliness', 2)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('cleanliness', 3)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('cleanliness', 4)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('cleanliness', 5)">★</span>
+                            </div>
+                        </div>
+
+                        <div class="aspect-rating-item">
+                            <span class="aspect-name"><i class="fa-solid fa-stopwatch"></i> Speed / Wait Time</span>
+                            <div class="mini-stars" data-aspect="speed">
+                                <span class="mini-star active" onclick="setAspectRating('speed', 1)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('speed', 2)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('speed', 3)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('speed', 4)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('speed', 5)">★</span>
+                            </div>
+                        </div>
+
+                        <div class="aspect-rating-item">
+                            <span class="aspect-name"><i class="fa-solid fa-hand-holding-heart"></i> Staff Helpfulness</span>
+                            <div class="mini-stars" data-aspect="staff">
+                                <span class="mini-star active" onclick="setAspectRating('staff', 1)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('staff', 2)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('staff', 3)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('staff', 4)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('staff', 5)">★</span>
+                            </div>
+                        </div>
+
+                        <div class="aspect-rating-item">
+                            <span class="aspect-name"><i class="fa-solid fa-wheelchair"></i> Accessibility</span>
+                            <div class="mini-stars" data-aspect="accessibility">
+                                <span class="mini-star active" onclick="setAspectRating('accessibility', 1)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('accessibility', 2)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('accessibility', 3)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('accessibility', 4)">★</span>
+                                <span class="mini-star active" onclick="setAspectRating('accessibility', 5)">★</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Tag Selection -->
+                <div class="form-group">
+                    <label class="form-label" for="feedback-category-tag">Topic / Category Tag</label>
+                    <select id="feedback-category-tag" class="form-control">
+                        <option value="General">General Feedback</option>
+                        <option value="Quality & Service">Quality & Service</option>
+                        <option value="Staff & Courtesy">Staff & Courtesy</option>
+                        <option value="Cleanliness">Cleanliness & Hygiene</option>
+                        <option value="Wait Time & Speed">Wait Time & Speed</option>
+                        <option value="Facilities & Equipment">Facilities & Equipment</option>
+                        <option value="Pricing & Value">Pricing & Value</option>
+                        <option value="Accessibility">Accessibility & Inclusivity</option>
+                    </select>
+                </div>
+
+                <!-- Structured Comments (FR-003) -->
+                <div class="form-group">
+                    <label class="form-label" for="feedback-comments">Detailed Comments / Suggestions (Optional)</label>
+                    <textarea id="feedback-comments" class="form-control" rows="4" placeholder="Describe your experience or suggest what could be improved..." maxlength="1000" oninput="updateCharCount()"></textarea>
+                    <div class="char-counter"><span id="comment-char-count">0</span> / 1000 characters</div>
+                </div>
+
+                <!-- Anonymity Notice (FR-004) -->
+                <div class="privacy-guarantee-box">
+                    <i class="fa-solid fa-shield-check"></i>
+                    <div>
+                        <strong>FERPA-Compliant Anonymous Submission:</strong>
+                        <p>No student ID, email address, or IP address is logged. Your rating and remarks are stored completely anonymously.</p>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="btn-submit-feedback">
+                        <i class="fa-solid fa-paper-plane"></i> Submit Anonymous Feedback
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Success Confirmation Modal with Tracking Token -->
+    <div id="success-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card modal-card-sm text-center">
+            <div class="success-icon-badge"><i class="fa-solid fa-check"></i></div>
+            <h2 class="modal-title">Feedback Submitted!</h2>
+            <p class="modal-subtitle">Thank you for contributing to our campus community. Your feedback has been routed to the respective service managers.</p>
+
+            <div class="tracking-token-box">
+                <span class="tracking-token-label">Your Anonymous Tracking Code:</span>
+                <div class="tracking-token-code" id="success-tracking-code">FB-XXXXXXXX</div>
+                <button class="btn btn-sm btn-outline" onclick="copyTrackingCode()">
+                    <i class="fa-solid fa-copy"></i> Copy Code
+                </button>
+            </div>
+            <p class="tracking-token-help">Save this code if you'd like to check for responses from campus administrators later under "Track Feedback".</p>
+
+            <div class="modal-footer justify-center">
+                <button class="btn btn-primary" onclick="closeSuccessModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manager Reply & Status Management Modal -->
+    <div id="manager-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeManagerModal()" aria-label="Close Dialog">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="modal-header">
+                <div class="modal-service-icon"><i class="fa-solid fa-reply"></i></div>
+                <div>
+                    <h2 class="modal-title">Manage Feedback & Response</h2>
+                    <p class="modal-subtitle" id="manager-modal-subtitle">Tracking Code: FB-XXXXXXXX</p>
+                </div>
+            </div>
+
+            <div id="manager-feedback-summary" class="feedback-summary-box">
+                <!-- Loaded dynamically -->
+            </div>
+
+            <form id="manager-action-form" onsubmit="handleManagerResponse(event)">
+                <input type="hidden" id="manager-feedback-id">
+
+                <div class="form-group">
+                    <label class="form-label" for="manager-status-select">Update Resolution Status</label>
+                    <select id="manager-status-select" class="form-control">
+                        <option value="New">New</option>
+                        <option value="Under Review">Under Review</option>
+                        <option value="In Progress">In Progress</option>
+                        <option value="Resolved">Resolved</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="manager-responder-name">Responder / Department Name</label>
+                    <input type="text" id="manager-responder-name" class="form-control" value="Campus Service Management" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="manager-response-text">Public Response Message</label>
+                    <textarea id="manager-response-text" class="form-control" rows="3" placeholder="Provide an official update or action taken regarding this feedback..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="manager-admin-notes">Internal Administrator Notes (Optional)</label>
+                    <textarea id="manager-admin-notes" class="form-control" rows="2" placeholder="Internal tracking notes (visible to admins only)..."></textarea>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeManagerModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-paper-plane"></i> Save & Post Response
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/student.js"></script>
+    <script src="/static/js/admin.js"></script>
+</body>
+</html>
